@@ -1,0 +1,19 @@
+[package]
+name = "muso_rewards"
+version = "0.1.0"
+edition = "2021"
+description = "MUSO reward campaigns on Solana: sponsor-funded USDC escrow paid to event creators by verified watch time"
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+
+[features]
+no-entrypoint = []
+
+[dependencies]
+solana-program = "2.2"
+
+[lints.rust]
+unexpected_cfgs = { level = "allow" }
+deprecated = { level = "allow" }
