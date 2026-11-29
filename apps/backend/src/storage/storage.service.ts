@@ -168,6 +168,31 @@ export class StorageService implements OnModuleInit {
     }
   }
 
+  /**
+   * Server-side upload to the public bucket (e.g. an event poster imported from a link). The key
+   * follows the same `<folder>/<userId>/<uuid>.<ext>` scheme, so `assertOwnedUpload` accepts it
+   * when the owner later saves it on a record.
+   */
+  async uploadPublic(
+    userId: string,
+    purpose: UploadPurpose,
+    body: Uint8Array,
+    contentType: 'image/jpeg' | 'image/png' | 'image/webp',
+  ): Promise<{ key: string; publicUrl: string }> {
+    const key = `${FOLDER[purpose]}/${userId}/${randomUUID()}.${EXT[contentType] ?? 'bin'}`;
+    await this.s3.send(
+      new PutObjectCommand({
+        Bucket: this.bucket,
+        Key: key,
+        Body: body,
+        ContentType: contentType,
+        ContentLength: body.byteLength,
+        CacheControl: 'public, max-age=31536000, immutable',
+      }),
+    );
+    return { key, publicUrl: this.publicUrl(key)! };
+  }
+
   // ─────────────── Private bucket (fan media) ───────────────
 
   /** Presigned PUT for an original capture. Key: originals/<userId>/<uuid>.<ext>. */
