@@ -42,6 +42,7 @@ export default function AppLayout() {
       />
       <Stack.Screen name="pricing/[id]" options={{ title: 'Price', presentation: 'modal' }} />
       <Stack.Screen name="earnings" options={{ title: 'Earnings' }} />
+      <Stack.Screen name="wallet/solana" options={{ title: 'Solana wallet' }} />
       <Stack.Screen name="purchases" options={{ title: 'Purchases' }} />
       <Stack.Screen name="library" options={{ title: 'Library' }} />
       <Stack.Screen name="pools/[id]" options={{ title: 'Reward pool' }} />

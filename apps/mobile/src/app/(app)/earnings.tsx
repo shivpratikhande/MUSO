@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { Linking, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { AppText, Card, EmptyState, ErrorState, LoadingState, Pill } from '@/components/ui';
 import { WalletCard } from '@/features/arc/WalletCard';
+import { SolanaWalletCard } from '@/features/solana-wallet/SolanaWalletCard';
 import { VerifyHumanCard } from '@/features/world-id/VerifyHumanCard';
 import { api, errorMessage } from '@/services/api';
 import { useTheme } from '@/theme';
@@ -100,6 +101,7 @@ export default function EarningsScreen() {
       </Card>
 
       <WalletCard />
+      <SolanaWalletCard />
       <VerifyHumanCard />
 
       <View style={{ flexDirection: 'row', gap: t.space.md, display: usdc ? 'none' : 'flex' }}>

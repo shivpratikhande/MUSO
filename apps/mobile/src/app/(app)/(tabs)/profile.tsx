@@ -163,6 +163,11 @@ export default function ProfileScreen() {
             onPress={() => router.push('/earnings')}
           />
           <ListRow
+            title="Solana wallet"
+            subtitle="Connect your Seeker wallet to get paid"
+            onPress={() => router.push('/wallet/solana')}
+          />
+          <ListRow
             title="Library"
             subtitle="Moments you’ve unlocked"
             onPress={() => router.push('/library')}

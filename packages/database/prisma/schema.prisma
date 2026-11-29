@@ -23,34 +23,38 @@ enum Role {
 }
 
 model User {
-  id              String    @id @default(uuid(7)) @db.Uuid
-  email           String    @unique
-  emailVerifiedAt DateTime? @map("email_verified_at")
+  id                     String    @id @default(uuid(7)) @db.Uuid
+  email                  String    @unique
+  emailVerifiedAt        DateTime? @map("email_verified_at")
   /// Null for social-only accounts.
-  passwordHash    String?   @map("password_hash")
+  passwordHash           String?   @map("password_hash")
   /// Lowercase handle, unique. Set during onboarding.
-  username        String?   @unique
-  displayName     String?   @map("display_name")
+  username               String?   @unique
+  displayName            String?   @map("display_name")
   /// Object-storage key (public bucket). The API returns a full URL.
-  avatarKey       String?   @map("avatar_key")
-  bio             String?
-  city            String?
-  country         String?   @db.Char(2)
+  avatarKey              String?   @map("avatar_key")
+  bio                    String?
+  city                   String?
+  country                String?   @db.Char(2)
   /// [{ label, url }] — validated by the API.
-  links           Json      @default("[]")
+  links                  Json      @default("[]")
   /// Privacy: hide city/country from other users.
-  showLocation    Boolean   @default(true) @map("show_location")
+  showLocation           Boolean   @default(true) @map("show_location")
   /// Privacy: show earnings achievements publicly (M4+). Private by default.
-  showEarnings    Boolean   @default(false) @map("show_earnings")
+  showEarnings           Boolean   @default(false) @map("show_earnings")
   /// Arc (EVM) wallet for on-chain USDC rewards, lowercase. Linked by signing a challenge.
-  walletAddress   String?   @unique @map("wallet_address")
-  walletLinkedAt  DateTime? @map("wallet_linked_at")
+  walletAddress          String?   @unique @map("wallet_address")
+  walletLinkedAt         DateTime? @map("wallet_linked_at")
+  /// Solana payout wallet (base58, case-sensitive) for Solana reward pools. Verified by an
+  /// ed25519 signature over a one-time challenge (Solana Mobile Wallet Adapter).
+  solanaPayoutAddress    String?   @unique @map("solana_payout_address")
+  solanaPayoutVerifiedAt DateTime? @map("solana_payout_verified_at")
   /// Proved to be a unique human with World ID (one World ID per MUSO account).
-  humanVerifiedAt DateTime? @map("human_verified_at")
-  onboardedAt     DateTime? @map("onboarded_at")
-  createdAt       DateTime  @default(now()) @map("created_at")
-  updatedAt       DateTime  @updatedAt @map("updated_at")
-  deletedAt       DateTime? @map("deleted_at")
+  humanVerifiedAt        DateTime? @map("human_verified_at")
+  onboardedAt            DateTime? @map("onboarded_at")
+  createdAt              DateTime  @default(now()) @map("created_at")
+  updatedAt              DateTime  @updatedAt @map("updated_at")
+  deletedAt              DateTime? @map("deleted_at")
 
   roles             UserRole[]
   sessions          Session[]
@@ -142,9 +146,12 @@ model Session {
 enum AuthCodePurpose {
   EMAIL_VERIFICATION
   PASSWORD_RESET
+  /// One-time challenge a creator signs to verify a Solana payout wallet.
+  SOLANA_WALLET_LINK
 }
 
-/// Short-lived one-time codes (stored hashed) for email verification and password reset.
+/// Short-lived one-time codes (stored hashed) for email verification, password reset and
+/// Solana wallet challenges.
 model AuthCode {
   id         String          @id @default(uuid(7)) @db.Uuid
   userId     String          @map("user_id") @db.Uuid
@@ -261,7 +268,7 @@ model Event {
   reviewedAt      DateTime?         @map("reviewed_at")
   cancelledAt     DateTime?         @map("cancelled_at")
   /// Arkiv: key of this event's public `muso.events` entity (set once published).
-  arkivKey         String?   @map("arkiv_key")
+  arkivKey        String?           @map("arkiv_key")
   createdAt       DateTime          @default(now()) @map("created_at")
   updatedAt       DateTime          @updatedAt @map("updated_at")
   deletedAt       DateTime?         @map("deleted_at")

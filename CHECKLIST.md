@@ -382,6 +382,12 @@ A UI that exists but isn't wired to the backend is `[~]`, never `[x]`.
 - [x] Arkiv live on Rabdi: 6 events, 8 clips (handed to creators' wallets), 1 read-only report + 3 shares + 2 payout receipts linking to Arc txs; read back with `arkiv:query` (report `0x0b33…67ef`)
 - [ ] **Swarm bonus** (+$0.5k): free event videos on Swarm, reference stored in the Arkiv post, app plays from Swarm; `/arkiv/swarm.md`
 
+### Solana Mobile — Seeker payout wallet ("Best Seeker Mobile App")
+- [x] Backend: one-time challenge (hashed, 10 min, single use, bound to user) + ed25519 verification + unique `solana_payout_address`; unit tests with real ed25519 keys (valid, wrong message, wrong key, other user, expired, replayed, superseded, attempt limit, duplicate address)
+- [x] Shared schemas (base58, address validation) + api-client `solanaWallet.*`
+- [~] App: "Connect Solana wallet" via Mobile Wallet Adapter (authorize on `solana:devnet` + `signMessages`), explorer link, disconnect; iOS shows Android-only notice. Typecheck, lint and Android bundle pass; **not yet tried on a Seeker / Android dev build with a real wallet**
+- [ ] Pay Solana pool rewards to the verified address (allocations → `PublishAllocations`, relayed `Claim`)
+
 ### H5 — Submission & quality (part of Milestone 7)
 - [ ] Security pass on all new code (contracts, x402 endpoint, World ID verification)
 - [ ] End-to-end tests for every new flow
