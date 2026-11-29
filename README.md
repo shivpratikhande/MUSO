@@ -453,6 +453,20 @@ Every MUSO creator gets a free ENS subname from their username: `shiv.beats` →
    ```
 4. In the ENS app, set the parent name's **resolver** to the deployed address. `<username>.muso.eth` now resolves in any ENS-aware wallet and in the ENS app.
 
+## Firecrawl — import an event from a link
+
+When organizers create an event, they can paste the event's page from a venue, ticketing or festival site. The API calls [Firecrawl](https://firecrawl.dev)'s scrape API with JSON extraction (`POST /v2/scrape`, `formats: [{ type: 'json', schema, prompt }]`) and returns an **unsaved draft** that fills in the form: name, description, venue, address, city, country, start and end times, the poster, and the lineup names it found. Nothing is saved until the organizer submits the form as usual, so admin review still applies.
+
+- **Endpoint:** `POST /v1/events/import` `{ url }` → `{ data: EventImportDraft }`. It's limited to organizers with a verified email, and to 5 requests a minute.
+- **Untrusted output:** Firecrawl's JSON goes through Zod before it reaches the app. Invalid fields are dropped rather than failing the request. Dates are converted to ISO UTC using the venue's time zone. Country names become ISO-2 codes. Text is cut to the schema limits.
+- **SSRF guard:** before anything is fetched, the API rejects:
+  - links that aren't http(s), or that contain credentials or non-standard ports
+  - `localhost` and other internal host names
+  - private, loopback, link-local and metadata IPs, including hosts that resolve to them
+- **Poster:** the API downloads the poster itself. Every redirect is checked, the size is capped at 10 MB, and sharp re-encodes it to WebP, which strips metadata. It's stored under the organizer's `event-covers/` prefix, and the returned `coverKey` is accepted by `POST /v1/events`.
+- **Code:** `apps/backend/src/modules/events/import/` (unit-tested with Firecrawl mocked) and `apps/mobile/src/features/events/ImportFromLink.tsx`.
+- **Configure:** set `FIRECRAWL_API_KEY` in `.env`. If it isn't set, the endpoint answers "Event import isn't configured on this server".
+
 ## How we used AI
 
 ETHGlobal asks teams to disclose AI usage. This project was built with an AI coding assistant (Claude, via Claude Code) working under the team's direction:

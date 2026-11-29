@@ -65,3 +65,14 @@ describe('validateEnv payments', () => {
     expect(env.PAYMENTS_PROVIDER).toBe('sandbox');
   });
 });
+
+describe('FIRECRAWL_API_KEY', () => {
+  it('is optional, and an empty value counts as unset', () => {
+    expect(validateEnv(base).FIRECRAWL_API_KEY).toBeUndefined();
+    expect(validateEnv({ ...base, FIRECRAWL_API_KEY: '' }).FIRECRAWL_API_KEY).toBeUndefined();
+    expect(validateEnv({ ...base, FIRECRAWL_API_KEY: ' fc-abc ' }).FIRECRAWL_API_KEY).toBe(
+      'fc-abc',
+    );
+    expect(validateEnv(base).FIRECRAWL_API_URL).toBe('https://api.firecrawl.dev');
+  });
+});

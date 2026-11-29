@@ -31,6 +31,8 @@ import {
   type AuthSession,
   type AuthUser,
   type CreateEventInput,
+  type EventImportDraft,
+  type ImportEventRequest,
   type CreatorProfileInput,
   type EventDetail,
   type EventSummary,
@@ -106,6 +108,8 @@ export interface RequestOptions {
   body?: unknown;
   headers?: Record<string, string>;
   signal?: AbortSignal;
+  /** Overrides the client-wide timeout for slow endpoints. */
+  timeoutMs?: number;
 }
 
 export function createApiClient(opts: ApiClientOptions) {
@@ -140,7 +144,7 @@ export function createApiClient(opts: ApiClientOptions) {
     if (token) headers['Authorization'] = `Bearer ${token}`;
 
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), opts.timeoutMs ?? 15_000);
+    const timer = setTimeout(() => controller.abort(), ro.timeoutMs ?? opts.timeoutMs ?? 15_000);
     ro.signal?.addEventListener('abort', () => controller.abort());
 
     let res: Response;
@@ -241,6 +245,9 @@ export function createApiClient(opts: ApiClientOptions) {
       following: () => request<EventSummary[]>('GET', '/events/following'),
       get: (id: string) => request<EventDetail>('GET', `/events/${id}`),
       create: (body: CreateEventInput) => request<EventDetail>('POST', '/events', { body }),
+      /** Reads an event page (via Firecrawl) into an unsaved draft. Scraping can take ~30 s. */
+      importFromLink: (body: ImportEventRequest) =>
+        request<EventImportDraft>('POST', '/events/import', { body, timeoutMs: 60_000 }),
       update: (id: string, body: UpdateEventInput) =>
         request<EventDetail>('PATCH', `/events/${id}`, { body }),
       cancel: (id: string) => request<EventDetail>('POST', `/events/${id}/cancel`),

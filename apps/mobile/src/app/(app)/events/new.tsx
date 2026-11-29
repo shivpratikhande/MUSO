@@ -65,6 +65,7 @@ export default function NewEventScreen() {
         New events are reviewed before they appear publicly. Add the lineup after creating it.
       </AppText>
       <EventForm
+        allowImport
         submitLabel="Create event"
         submitting={create.isPending}
         serverError={create.isError ? errorMessage(create.error) : null}

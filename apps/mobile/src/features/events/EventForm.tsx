@@ -2,6 +2,7 @@ import {
   RECORDING_POLICIES,
   type CreateEventInput,
   type EventDetail,
+  type EventImportDraft,
   type RecordingPolicy,
 } from '@muso/shared';
 import { useState } from 'react';
@@ -9,6 +10,7 @@ import { Pressable, View } from 'react-native';
 import { AppText, Button, DateTimeField, FormError, ImageField, TextField } from '@/components/ui';
 import { useTheme } from '@/theme';
 import { RECORDING_COPY } from './format';
+import { ImportFromLink } from './ImportFromLink';
 
 const HOUR = 3_600_000;
 
@@ -24,6 +26,8 @@ export interface EventFormProps {
   submitLabel: string;
   submitting: boolean;
   serverError?: string | null;
+  /** Shows "Import from link" above the form (create flow only). */
+  allowImport?: boolean;
   onSubmit: (input: CreateEventInput) => void;
 }
 
@@ -33,6 +37,7 @@ export function EventForm({
   submitLabel,
   submitting,
   serverError,
+  allowImport = false,
   onSubmit,
 }: EventFormProps) {
   const t = useTheme();
@@ -50,6 +55,22 @@ export function EventForm({
     url: initial?.coverUrl ?? null,
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  /** Fills only the fields the import found; anything already typed elsewhere is kept. */
+  const applyDraft = (d: EventImportDraft) => {
+    if (d.title) setTitle(d.title);
+    if (d.description) setDescription(d.description);
+    if (d.venueName) setVenueName(d.venueName);
+    if (d.address) setAddress(d.address);
+    if (d.city) setCity(d.city);
+    if (d.country) setCountry(d.country);
+    const start = d.startsAt ? new Date(d.startsAt) : startsAt;
+    if (d.startsAt) setStartsAt(start);
+    if (d.endsAt) setEndsAt(new Date(d.endsAt));
+    else if (d.startsAt && endsAt <= start) setEndsAt(new Date(start.getTime() + 4 * HOUR));
+    if (d.coverKey) setCover({ key: d.coverKey, url: d.coverUrl });
+    setErrors({});
+  };
 
   const submit = () => {
     const e: Record<string, string> = {};
@@ -79,6 +100,7 @@ export function EventForm({
 
   return (
     <View style={{ gap: t.space.lg }}>
+      {allowImport ? <ImportFromLink onDraft={applyDraft} /> : null}
       <ImageField
         label="Poster / cover"
         purpose="EVENT_COVER"

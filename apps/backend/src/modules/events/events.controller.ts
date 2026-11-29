@@ -13,17 +13,21 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import {
   CreateEventSchema,
   EventListQuerySchema,
+  ImportEventRequestSchema,
   ReviewEventSchema,
   SetLineupSchema,
   SetScheduleSchema,
   UpdateEventSchema,
   type CreateEventInput,
   type EventDetail,
+  type EventImportDraft,
   type EventListQuery,
   type EventSummary,
+  type ImportEventRequest,
   type Paginated,
   type ReviewEventInput,
   type SetLineupInput,
@@ -35,6 +39,7 @@ import type { RequestUser } from '../auth/auth.types.js';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
 import { EventsService } from './events.service.js';
+import { EventImportService } from './import/event-import.service.js';
 
 const uuid = new ParseUUIDPipe({ version: '7', errorHttpStatusCode: HttpStatus.NOT_FOUND });
 
@@ -42,7 +47,10 @@ const uuid = new ParseUUIDPipe({ version: '7', errorHttpStatusCode: HttpStatus.N
 @ApiBearerAuth()
 @Controller('events')
 export class EventsController {
-  constructor(private readonly events: EventsService) {}
+  constructor(
+    private readonly events: EventsService,
+    private readonly importer: EventImportService,
+  ) {}
 
   @Get()
   list(
@@ -74,6 +82,22 @@ export class EventsController {
     @Body(new ZodValidationPipe(CreateEventSchema)) body: CreateEventInput,
   ): Promise<EventDetail> {
     return this.events.create(body, user);
+  }
+
+  /**
+   * Reads a venue / ticketing / festival page (via Firecrawl) into an unsaved event draft that
+   * pre-fills the create form. Each call costs Firecrawl credits and an outbound fetch, so it is
+   * rate limited like the credential endpoints.
+   */
+  @Roles('ORGANIZER')
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Post('import')
+  @HttpCode(HttpStatus.OK)
+  importFromLink(
+    @CurrentUser() user: RequestUser,
+    @Body(new ZodValidationPipe(ImportEventRequestSchema)) body: ImportEventRequest,
+  ): Promise<EventImportDraft> {
+    return this.importer.importFromUrl(body.url, user);
   }
 
   @Patch(':id')

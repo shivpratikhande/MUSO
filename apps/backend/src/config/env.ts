@@ -206,6 +206,17 @@ export const EnvSchema = z.object({
     .optional(),
   /** How long a signed gateway answer stays valid on-chain. */
   ENS_RESPONSE_TTL_SECONDS: z.coerce.number().int().min(30).max(86_400).default(300),
+  /**
+   * Firecrawl (firecrawl.dev): "Import event from a link" scrapes a venue or ticketing page into
+   * an event draft. Optional; without it the import endpoint answers "not configured".
+   */
+  FIRECRAWL_API_KEY: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => (v ? v : undefined)),
+  /** Override for self-hosted Firecrawl. */
+  FIRECRAWL_API_URL: z.url({ protocol: /^https?$/ }).default('https://api.firecrawl.dev'),
   /** Run payment reconciliation + earnings release timers in this process. */
   PAYMENTS_WORKER_ENABLED: z
     .enum(['true', 'false'])
