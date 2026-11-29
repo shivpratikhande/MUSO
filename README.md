@@ -453,6 +453,16 @@ Every MUSO creator gets a free ENS subname from their username: `shiv.beats` →
    ```
 4. In the ENS app, set the parent name's **resolver** to the deployed address. `<username>.muso.eth` now resolves in any ENS-aware wallet and in the ENS app.
 
+## ElevenLabs — spoken event recaps
+
+Once an event is live or over, anyone can tap **Play recap** on the event page to hear a 30–60 second spoken summary built from MUSO's own data: the lineup, how many clips fans posted, the most-watched clips and their creators (server-verified watch time), the reward pool and its top earners, and total tips. The script is shown as a transcript under the player, and the recap can be shared.
+
+- **Script:** `buildRecapScript` (`apps/backend/src/modules/recaps/recap-script.ts`) is a pure function. It uses display names or usernames (never emails), strips markup from user text, and handles events with no clips, pools or tips.
+- **Voice:** `POST https://api.elevenlabs.io/v1/text-to-speech/{voice_id}?output_format=mp3_44100_128` with `ELEVENLABS_MODEL_ID` (default `eleven_multilingual_v2`). The mp3 goes in the public bucket at `recaps/<eventId>/<uuid>.mp3`.
+- **Caching:** the event stores `recapAudioKey`, `recapScript` and `recapGeneratedAt`. The script is the cache key, so audio is regenerated only when what would be said changes. A public request refreshes an outdated recap at most every 30 minutes. Until then it serves the older recap with `status: "STALE"`.
+- **API:** `GET /v1/events/:id/recap` (public: approved events that are live or completed) and `POST /v1/events/:id/recap` (the event's organizer or an admin: regenerate now; 3 per minute). Both return `{ status, audioUrl, script, generatedAt }`. Without `ELEVENLABS_API_KEY`, both answer `503 NOT_CONFIGURED`. ElevenLabs failures return `502 UPSTREAM_FAILED`.
+- **Tests:** `recap-script.spec.ts`, `elevenlabs.client.spec.ts` (fetch mocked) and `test/recaps.e2e-spec.ts` (ElevenLabs faked).
+
 ## How we used AI
 
 ETHGlobal asks teams to disclose AI usage. This project was built with an AI coding assistant (Claude, via Claude Code) working under the team's direction:

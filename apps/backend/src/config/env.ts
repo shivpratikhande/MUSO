@@ -206,6 +206,23 @@ export const EnvSchema = z.object({
     .optional(),
   /** How long a signed gateway answer stays valid on-chain. */
   ENS_RESPONSE_TTL_SECONDS: z.coerce.number().int().min(30).max(86_400).default(300),
+  /**
+   * ElevenLabs: voices the spoken event recap. Optional; without a key the recap endpoints answer
+   * NOT_CONFIGURED. Secret, server only.
+   */
+  ELEVENLABS_API_KEY: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => v || undefined),
+  /** Voice for recaps (default: "George", an ElevenLabs premade voice). */
+  ELEVENLABS_VOICE_ID: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z0-9]{10,40}$/, 'an ElevenLabs voice id')
+    .default('JBFqnCBsd6RMkjVDRZzb'),
+  /** Text-to-speech model, e.g. eleven_multilingual_v2 (best quality) or eleven_flash_v2_5 (fast, cheap). */
+  ELEVENLABS_MODEL_ID: z.string().trim().min(1).default('eleven_multilingual_v2'),
   /** Run payment reconciliation + earnings release timers in this process. */
   PAYMENTS_WORKER_ENABLED: z
     .enum(['true', 'false'])

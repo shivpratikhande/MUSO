@@ -65,3 +65,21 @@ describe('validateEnv payments', () => {
     expect(env.PAYMENTS_PROVIDER).toBe('sandbox');
   });
 });
+
+describe('ElevenLabs env', () => {
+  it('is optional, with a default voice and model', () => {
+    const env = validateEnv({ ...base, ELEVENLABS_API_KEY: '' });
+    expect(env.ELEVENLABS_API_KEY).toBeUndefined();
+    expect(env.ELEVENLABS_VOICE_ID).toBe('JBFqnCBsd6RMkjVDRZzb');
+    expect(env.ELEVENLABS_MODEL_ID).toBe('eleven_multilingual_v2');
+  });
+
+  it('keeps a configured key and rejects a malformed voice id', () => {
+    expect(validateEnv({ ...base, ELEVENLABS_API_KEY: ' sk_test ' }).ELEVENLABS_API_KEY).toBe(
+      'sk_test',
+    );
+    expect(() => validateEnv({ ...base, ELEVENLABS_VOICE_ID: 'not a voice/../' })).toThrow(
+      /ELEVENLABS_VOICE_ID/,
+    );
+  });
+});
