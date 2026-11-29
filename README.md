@@ -467,6 +467,23 @@ When organizers create an event, they can paste the event's page from a venue, t
 - **Code:** `apps/backend/src/modules/events/import/` (unit-tested with Firecrawl mocked) and `apps/mobile/src/features/events/ImportFromLink.tsx`.
 - **Configure:** set `FIRECRAWL_API_KEY` in `.env`. If it isn't set, the endpoint answers "Event import isn't configured on this server".
 
+## Solana Mobile — connect your Seeker wallet to get paid
+
+Creators verify a **Solana payout address** with [Mobile Wallet Adapter](https://docs.solanamobile.com/) (Seeker / Saga Seed Vault, or Phantom / Solflare on any Android phone). Solana reward pools (`packages/solana-rewards`) pay that address; MUSO relays the claim, so the creator needs no SOL.
+
+1. `POST /v1/me/solana-wallet/challenge` returns a one-time message: a random nonce, the MUSO account id and a timestamp. It is stored as a SHA-256 hash (bound to the user) in `auth_codes` with a 10-minute expiry; a new challenge invalidates the previous one.
+2. The app opens the wallet with `transact()`, calls `authorize({ chain: 'solana:devnet', identity })`, then `signMessages()` on that exact text.
+3. `POST /v1/me/solana-wallet` `{ address, signature, message }` (base58 address and signature) checks the address is 32 bytes of base58, the message is this user's live, unused challenge, and the ed25519 signature (Node `crypto.verify` with a JWK built from the raw key). The address is saved in `users.solana_payout_address` (unique), with `solana_payout_verified_at`. Five bad attempts burn the challenge.
+4. `GET` returns the address and a devnet explorer link; `DELETE` disconnects.
+
+The app shows this under **Profile → Solana wallet** and on **Earnings**. MWA is **Android-only**: on iOS the card explains that and shows any wallet already verified from Android. The MWA native module is not in Expo Go, so use a **development build**:
+
+```sh
+cd apps/mobile && npx expo run:android      # or: npx eas-cli@latest build --profile development --platform android
+```
+
+On Android the MWA code loads lazily (`features/solana-wallet/mwa.android.ts`, with `react-native-get-random-values` and `buffer` polyfills); iOS bundles a stub, so the native module is never touched there.
+
 ## How we used AI
 
 ETHGlobal asks teams to disclose AI usage. This project was built with an AI coding assistant (Claude, via Claude Code) working under the team's direction:

@@ -2,6 +2,9 @@ import {
   ERROR_CODES,
   isApiFailure,
   type ApiResponse,
+  type LinkSolanaWalletInput,
+  type MySolanaWallet,
+  type SolanaWalletChallenge,
   type ArtistDetail,
   type CommentDto,
   type CreateRewardPoolInput,
@@ -378,6 +381,14 @@ export function createApiClient(opts: ApiClientOptions) {
       /** Back from the wallet: finds the USDC transfer on Arc if the page didn't report it. */
       payCheck: (paymentId: string) =>
         request<PaymentDto>('POST', `/payments/${paymentId}/arc/check`),
+    },
+    /** Solana payout wallet, verified by signing a one-time challenge (Mobile Wallet Adapter). */
+    solanaWallet: {
+      get: () => request<MySolanaWallet>('GET', '/me/solana-wallet'),
+      challenge: () => request<SolanaWalletChallenge>('POST', '/me/solana-wallet/challenge'),
+      link: (body: LinkSolanaWalletInput) =>
+        request<MySolanaWallet>('POST', '/me/solana-wallet', { body }),
+      unlink: () => request<void>('DELETE', '/me/solana-wallet'),
     },
     rewards: {
       create: (body: CreateRewardPoolInput) =>

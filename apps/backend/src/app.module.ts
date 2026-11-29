@@ -23,6 +23,7 @@ import { ContentModule } from './modules/posts/content.module.js';
 import { ReportsModule } from './modules/reports/reports.module.js';
 import { PredictionsModule } from './modules/predictions/predictions.module.js';
 import { RewardsModule } from './modules/rewards/rewards.module.js';
+import { SolanaWalletModule } from './modules/solana-wallet/solana-wallet.module.js';
 import { WorldIdModule } from './modules/world-id/world-id.module.js';
 import { X402Module } from './modules/x402/x402.module.js';
 import { UploadsModule } from './modules/uploads/uploads.module.js';
@@ -91,6 +92,7 @@ import { StorageModule } from './storage/storage.module.js';
     ArkivModule,
     EnsModule,
     PredictionsModule,
+    SolanaWalletModule,
     X402Module,
   ],
   providers: [

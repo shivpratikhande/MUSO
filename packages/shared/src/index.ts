@@ -16,3 +16,4 @@ export * from './schemas/world-id.js';
 export * from './schemas/arkiv.js';
 export * from './schemas/ens.js';
 export * from './schemas/predictions.js';
+export * from './schemas/solana.js';
