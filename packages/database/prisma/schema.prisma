@@ -268,7 +268,12 @@ model Event {
   reviewedAt      DateTime?         @map("reviewed_at")
   cancelledAt     DateTime?         @map("cancelled_at")
   /// Arkiv: key of this event's public `muso.events` entity (set once published).
-  arkivKey        String?           @map("arkiv_key")
+  arkivKey         String?   @map("arkiv_key")
+  /// ElevenLabs audio recap: mp3 key in the public bucket, the script it voices, and when it was
+  /// made. The script doubles as the cache key: the same script means the same audio.
+  recapAudioKey    String?   @map("recap_audio_key")
+  recapScript      String?   @map("recap_script")
+  recapGeneratedAt DateTime? @map("recap_generated_at")
   createdAt       DateTime          @default(now()) @map("created_at")
   updatedAt       DateTime          @updatedAt @map("updated_at")
   deletedAt       DateTime?         @map("deleted_at")

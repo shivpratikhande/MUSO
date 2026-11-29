@@ -83,3 +83,34 @@ describe('api client 401 refresh', () => {
     expect(onUnauthorized).not.toHaveBeenCalled();
   });
 });
+
+describe('api client event recap', () => {
+  it('reads and regenerates the recap on the event route', async () => {
+    const recap = {
+      status: 'READY',
+      audioUrl: 'http://cdn/recaps/e1/a.mp3',
+      script: 'Hi',
+      generatedAt: '2026-11-29T00:00:00.000Z',
+    };
+    const fetchImpl = vi.fn(async () => json(200, { data: recap }));
+    const api = createApiClient({ baseUrl: 'http://x/v1', fetchImpl });
+    await expect(api.events.recap('e1')).resolves.toEqual(recap);
+    await api.events.generateRecap('e1');
+    const calls = fetchImpl.mock.calls as unknown as [string, RequestInit][];
+    expect(calls.map(([u, i]) => `${i.method} ${u}`)).toEqual([
+      'GET http://x/v1/events/e1/recap',
+      'POST http://x/v1/events/e1/recap',
+    ]);
+  });
+
+  it('surfaces NOT_CONFIGURED from the server', async () => {
+    const fetchImpl = vi.fn(async () =>
+      json(503, { error: { code: 'NOT_CONFIGURED', message: 'Audio recaps aren’t configured' } }),
+    );
+    const api = createApiClient({ baseUrl: 'http://x', fetchImpl });
+    await expect(api.events.recap('e1')).rejects.toMatchObject({
+      code: 'NOT_CONFIGURED',
+      status: 503,
+    });
+  });
+});

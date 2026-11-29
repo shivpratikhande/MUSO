@@ -193,6 +193,27 @@ export class StorageService implements OnModuleInit {
     return { key, publicUrl: this.publicUrl(key)! };
   }
 
+  /** Server-generated public files (e.g. event audio recaps). Keys are chosen by the server. */
+  async uploadPublicFile(key: string, body: Uint8Array, contentType: string): Promise<void> {
+    await this.s3.send(
+      new PutObjectCommand({
+        Bucket: this.bucket,
+        Key: key,
+        Body: body,
+        ContentType: contentType,
+        ContentLength: body.byteLength,
+        // Every version gets a new key, so the object itself never changes.
+        CacheControl: 'public, max-age=31536000, immutable',
+      }),
+    );
+  }
+
+  async deletePublic(key: string): Promise<void> {
+    await this.s3
+      .send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key }))
+      .catch(() => undefined);
+  }
+
   // ─────────────── Private bucket (fan media) ───────────────
 
   /** Presigned PUT for an original capture. Key: originals/<userId>/<uuid>.<ext>. */

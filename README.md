@@ -10,12 +10,12 @@ Progress is tracked in [CHECKLIST.md](CHECKLIST.md).
 
 ## Stack
 
-| Layer | Tech |
-|---|---|
-| Mobile | Expo SDK 58 · React Native 0.88 · Expo Router (native tabs, typed routes) · TanStack Query · Zustand · React Hook Form + Zod |
-| Backend | NestJS 12 (ESM) · Prisma 7 · PostgreSQL 17 · Redis · Pino logging · Swagger |
-| Shared | `@muso/shared` (Zod schemas, enums, API envelope) · `@muso/api-client` (typed fetch client) |
-| Tooling | pnpm workspaces · Turborepo · TypeScript 6 · Vitest · Prettier · oxlint / ESLint |
+| Layer   | Tech                                                                                                                         |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Mobile  | Expo SDK 58 · React Native 0.88 · Expo Router (native tabs, typed routes) · TanStack Query · Zustand · React Hook Form + Zod |
+| Backend | NestJS 12 (ESM) · Prisma 7 · PostgreSQL 17 · Redis · Pino logging · Swagger                                                  |
+| Shared  | `@muso/shared` (Zod schemas, enums, API envelope) · `@muso/api-client` (typed fetch client)                                  |
+| Tooling | pnpm workspaces · Turborepo · TypeScript 6 · Vitest · Prettier · oxlint / ESLint                                             |
 
 ## Repository layout
 
@@ -83,6 +83,7 @@ cd apps/mobile && npx expo run:ios
 ```
 
 On a physical phone, use your Mac's LAN IP (`ipconfig getifaddr en0`) in **two** places:
+
 - `apps/mobile/.env` → `EXPO_PUBLIC_API_URL=http://<LAN-IP>:4000/v1`
 - `.env` → `S3_PUBLIC_ENDPOINT=http://<LAN-IP>:9000` (so the phone can upload and load images)
 - `.env` → `PUBLIC_API_URL=http://<LAN-IP>:4000` (so the phone can open the checkout page)
@@ -97,18 +98,18 @@ Quickest way to try it without Xcode is **Expo Go**. Sign in to the same Expo ac
 
 ## Scripts (repo root)
 
-| Command | What it does |
-|---|---|
-| `pnpm build` | Build all packages (Turbo, dependency-ordered) |
-| `pnpm typecheck` | Type-check every package |
-| `pnpm lint` | oxlint (backend) + ESLint (mobile) |
-| `pnpm test` | Unit tests |
-| `pnpm test:e2e` | Backend e2e tests against `muso_test` (migrations applied automatically) |
-| `pnpm db:migrate` | Create/apply a migration in dev |
-| `pnpm db:seed` | Seed genres + demo artists and events |
-| `pnpm db:make-admin <email>` | Make an account admin (dev only) |
-| `pnpm db:studio` | Prisma Studio |
-| `pnpm format` | Prettier |
+| Command                      | What it does                                                             |
+| ---------------------------- | ------------------------------------------------------------------------ |
+| `pnpm build`                 | Build all packages (Turbo, dependency-ordered)                           |
+| `pnpm typecheck`             | Type-check every package                                                 |
+| `pnpm lint`                  | oxlint (backend) + ESLint (mobile)                                       |
+| `pnpm test`                  | Unit tests                                                               |
+| `pnpm test:e2e`              | Backend e2e tests against `muso_test` (migrations applied automatically) |
+| `pnpm db:migrate`            | Create/apply a migration in dev                                          |
+| `pnpm db:seed`               | Seed genres + demo artists and events                                    |
+| `pnpm db:make-admin <email>` | Make an account admin (dev only)                                         |
+| `pnpm db:studio`             | Prisma Studio                                                            |
+| `pnpm format`                | Prettier                                                                 |
 
 ---
 
@@ -202,6 +203,7 @@ Agent (apps/agent)                        MUSO API (apps/backend/src/modules/x40
 - **Facilitator:** `https://x402.org/facilitator` (Hedera testnet). Blocky402 or Launa also work through `X402_FACILITATOR_URL`.
 
 ### Run it
+
 1. Create a Hedera testnet account at [portal.hedera.com](https://portal.hedera.com) and put it in `apps/agent/.env` (`HEDERA_ACCOUNT_ID`, `HEDERA_PRIVATE_KEY`).
 2. Run `pnpm --filter @muso/agent setup:hedera`. It associates the agent with testnet USDC and creates the MUSO treasury account; copy the printed `X402_PAY_TO` into the root `.env` and set `X402_ENABLED=true`.
 3. Get testnet USDC for the agent at [faucet.circle.com](https://faucet.circle.com) (Hedera testnet).
@@ -210,12 +212,12 @@ Agent (apps/agent)                        MUSO API (apps/backend/src/modules/x40
 
 **First settled payment (Hedera testnet).** An agent bought a paid photo for **0.59 USDC**:
 
-| | |
-|---|---|
-| Transaction | `0.0.9185802@1793929074.532406135` |
-| HashScan | https://hashscan.io/testnet/transaction/0.0.9185802-1793929074-532406135 |
-| Transfer | USDC `0.0.429274`: agent `0.0.11332505` → −0.59 · MUSO treasury `0.0.11332740` → +0.59 |
-| Fee payer | x402.org facilitator `0.0.9185802` (the agent paid no network fee) |
+|                  |                                                                                          |
+| ---------------- | ---------------------------------------------------------------------------------------- |
+| Transaction      | `0.0.9185802@1793929074.532406135`                                                       |
+| HashScan         | https://hashscan.io/testnet/transaction/0.0.9185802-1793929074-532406135                 |
+| Transfer         | USDC `0.0.429274`: agent `0.0.11332505` → −0.59 · MUSO treasury `0.0.11332740` → +0.59   |
+| Fee payer        | x402.org facilitator `0.0.9185802` (the agent paid no network fee)                       |
 | Recorded in MUSO | payment SUCCEEDED (₹49), creator earning ₹44.10 pending, ledger journal balanced (sum 0) |
 
 All addresses above are **testnet** accounts.
@@ -249,17 +251,19 @@ Sponsors fund a MUSO reward pool with **USDC on [Arc](https://arc.network)** (Ci
 ```
 
 ### Contract functions (`RewardCampaigns`)
-| Function | Who | What it does |
-|---|---|---|
-| `createCampaign(title, budget, maxPerRecipient, allocator, endsAt)` | anyone (the sponsor) | Pulls exactly `budget` USDC into escrow and returns the campaign id. If `allocator` is set, only it can award. |
-| `award(id, participant, amount)` / `awardMany(id, participants[], amounts[])` | the allocator (MUSO) | From `endsAt` until 14 days after, reserves each creator's share: once per address, at most the per-recipient cap and the remaining budget. The sponsor and allocator can't be paid. |
-| `claim(id)` / `claimFor(id, participant)` | the creator / anyone (MUSO relays it) | Sends the reserved USDC to the creator. A relayer can only ever pay the creator, never itself. |
-| `reclaimUnawarded(id)` | the sponsor | After the award window, returns `budget − awarded` to the sponsor. Awarded funds stay claimable forever. |
-| `getCampaign`, `getCampaigns`, `awardOf`, `isAwarded`, `hasClaimed` | anyone | Read-only views. |
+
+| Function                                                                      | Who                                   | What it does                                                                                                                                                                         |
+| ----------------------------------------------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `createCampaign(title, budget, maxPerRecipient, allocator, endsAt)`           | anyone (the sponsor)                  | Pulls exactly `budget` USDC into escrow and returns the campaign id. If `allocator` is set, only it can award.                                                                       |
+| `award(id, participant, amount)` / `awardMany(id, participants[], amounts[])` | the allocator (MUSO)                  | From `endsAt` until 14 days after, reserves each creator's share: once per address, at most the per-recipient cap and the remaining budget. The sponsor and allocator can't be paid. |
+| `claim(id)` / `claimFor(id, participant)`                                     | the creator / anyone (MUSO relays it) | Sends the reserved USDC to the creator. A relayer can only ever pay the creator, never itself.                                                                                       |
+| `reclaimUnawarded(id)`                                                        | the sponsor                           | After the award window, returns `budget − awarded` to the sponsor. Awarded funds stay claimable forever.                                                                             |
+| `getCampaign`, `getCampaigns`, `awardOf`, `isAwarded`, `hasClaimed`           | anyone                                | Read-only views.                                                                                                                                                                     |
 
 There's no owner and no admin. Nobody can move a campaign's USDC except along these paths.
 
 ### How MUSO uses it
+
 - **Backend** (`apps/backend/src/modules/arc`):
   - `ArcService` links campaigns to pools after checking them on-chain, verifies wallet signatures, and runs payouts. `ArcWorker` runs the payout job.
   - `ViemArcChain` (viem) is the only code that touches the chain. Tests replace it with an in-memory fake that enforces the contract's rules.
@@ -270,6 +274,7 @@ There's no owner and no admin. Nobody can move a campaign's USDC except along th
 - **Amounts:** Arc pools are kept in USD cents, and payouts are `cents × 10⁴` USDC base units. A creator's videos are combined into one payout, because the contract pays each address once per campaign.
 
 ### Circle tools used
+
 - **Arc Testnet**, with USDC as gas, via `https://rpc.testnet.arc.network`
 - **USDC** through its ERC-20 interface `0x3600…0000` (6 decimals)
 - **Arc Studio** to build, review and deploy the contract
@@ -277,14 +282,17 @@ There's no owner and no admin. Nobody can move a campaign's USDC except along th
 - **Arc Foundry** (`arc-forge` / `arc-cast`) for our own tests and fork checks
 
 ### Security
+
 Our independent review of Studio's first version found two issues: (a) awards were possible before a campaign ended; (b) the sponsor could award the whole budget to itself, so creators couldn't be paid. Both are fixed in the deployed contract and covered by tests.
 
 Tests:
+
 - `packages/contracts/test/RewardCampaignsStudio.t.sol`: 9 tests, including a 2,000-run funds-conservation fuzz test
 - a fork test against the live deploy
 - `apps/backend/test/arc.e2e-spec.ts`: wallet proofs (expired, replayed for another account, one wallet on two accounts), campaign checks, payouts, late wallets, award-window expiry
 
 ### Run it
+
 1. Set these in the root `.env`:
    - `ARC_ENABLED=true`
    - `ARC_REWARD_CAMPAIGNS_ADDRESS`
@@ -294,12 +302,12 @@ Tests:
 
 **Live run on Arc Testnet:**
 
-| Step | Result |
-|---|---|
-| Funding | Campaign #2 (2 USDC), funded through the wallet page |
-| Alice (watch-time share) | 1.33 USDC ([claim tx](https://testnet.arcscan.app/tx/0x09442a7758c1297ac942c6ac66937d1ce5bb034e2335717c7509cda89fbb9d4e)) |
+| Step                                         | Result                                                                                                                    |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Funding                                      | Campaign #2 (2 USDC), funded through the wallet page                                                                      |
+| Alice (watch-time share)                     | 1.33 USDC ([claim tx](https://testnet.arcscan.app/tx/0x09442a7758c1297ac942c6ac66937d1ce5bb034e2335717c7509cda89fbb9d4e)) |
 | Bob (linked his wallet after Alice was paid) | 0.67 USDC ([claim tx](https://testnet.arcscan.app/tx/0xdf5f7aa0409fe76e60afd89cf23d1486e016255bd7d7d05ae7fd62f2db2cdd3b)) |
-| Gas paid by creators | none |
+| Gas paid by creators                         | none                                                                                                                      |
 
 ## Arkiv — public proof of real attention (ETHGlobal track)
 
@@ -314,12 +322,14 @@ Sponsors fund MUSO reward pools to pay for **real human attention**, so they nee
   - `muso.payout-receipts`: link to Arc USDC transactions
 
   Details in [`arkiv/schema.md`](arkiv/schema.md) and [`arkiv/how-you-use-arkiv.md`](arkiv/how-you-use-arkiv.md).
+
 - **Query it yourself** (no MUSO server, no private key): `pnpm --filter @muso/backend arkiv:query [poolId]`, or in code:
   ```ts
-  publicClient.select({ $key: true, poolId: true, verifiedViewers: true, watchSeconds: true, paid: true })
-    .from(defineSchema("muso.attention-reports", { poolId: str().indexed(), /* … */ }))
-    .createdBy("0x278A05621217b3B8680c56e19B5B9cf48Bd6BAfB")
-    .fetch()
+  publicClient
+    .select({ $key: true, poolId: true, verifiedViewers: true, watchSeconds: true, paid: true })
+    .from(defineSchema('muso.attention-reports', { poolId: str().indexed() /* … */ }))
+    .createdBy('0x278A05621217b3B8680c56e19B5B9cf48Bd6BAfB')
+    .fetch();
   ```
 - **Live on Rabdi:** the Arc demo pool's report, [`0x0b33…67ef`](https://rabdi.explorer.arkiv.network/entity/0x0b3370482f5bd905174b9f69490ad0f9ddf0bd521b0b97c8bf2a1e8fd51567ef). It holds 2 viewers, 36 s watched and 3 clips paid (2 USD, Arc campaign #2), with per-clip shares and both payout receipts linking to the Arc USDC transactions. The first sync also published 6 events and 8 clips; all 8 clips were handed to their creators' wallets. Read it yourself: `pnpm --filter @muso/backend arkiv:query 01a1b037-5e8c-7069-a860-924419b8670d`.
 - **Judging files:** [`arkiv/why-arkiv.md`](arkiv/why-arkiv.md) · [`arkiv/how-you-use-arkiv.md`](arkiv/how-you-use-arkiv.md) · [`arkiv/reach.md`](arkiv/reach.md) · [`arkiv/friction.md`](arkiv/friction.md)
@@ -362,23 +372,25 @@ Watch-time rewards attract farming: one person with many accounts watching their
 
 Organizers add prediction questions to any event, and fans stake **test USDC on Arc**. Winners split the pool. This is a testnet prediction game with no real money.
 
-| Template | Example | Result |
-|---|---|---|
-| Match winner | "Who wins the carrom final?" | Organizer declares |
-| Battle of the bands | "Who wins tonight's battle?" (options from the lineup) | Organizer declares |
-| Setlist | "What's the encore song?" | Organizer declares |
-| **Best clip** | "Whose clip gets the most real watch time tonight?" | **MUSO settles it automatically** from verified watch time; the winning creator gets up to 20% |
-| Custom | anything | Organizer declares |
+| Template            | Example                                                | Result                                                                                         |
+| ------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| Match winner        | "Who wins the carrom final?"                           | Organizer declares                                                                             |
+| Battle of the bands | "Who wins tonight's battle?" (options from the lineup) | Organizer declares                                                                             |
+| Setlist             | "What's the encore song?"                              | Organizer declares                                                                             |
+| **Best clip**       | "Whose clip gets the most real watch time tonight?"    | **MUSO settles it automatically** from verified watch time; the winning creator gets up to 20% |
+| Custom              | anything                                               | Organizer declares                                                                             |
 
 **On-chain** (`PredictionPools`, built for Arc):
+
 - each stake, the totals per option, and the lock time
 - the result and the creator share
 - payouts and refunds
 - a guaranteed refund for everyone if the market isn't settled by `resolveBy`
 
 **Off-chain** (MUSO):
+
 - the question and option labels
-- **one person, one pick**: MUSO signs an EIP-712 *pick ticket* that binds the wallet to a `humanId`. The `humanId` is a hash of the World ID nullifier, or of the account id when there's no World ID. The contract accepts each `humanId` only once per market.
+- **one person, one pick**: MUSO signs an EIP-712 _pick ticket_ that binds the wallet to a `humanId`. The `humanId` is a hash of the World ID nullifier, or of the account id when there's no World ID. The contract accepts each `humanId` only once per market.
 - for Best clip, counting verified watch time with the same anti-bot rules as reward pools
 
 ```
@@ -442,7 +454,6 @@ Every MUSO creator gets a free ENS subname from their username: `shiv.beats` →
 
 `scripts/ens-sepolia.mjs` does steps 3–4 for you: `wallet` (makes a deployer wallet), `deploy` (uses `ARC_PUBLIC_URL` as the https gateway base), `set-url` (after the API address changes) and `check`.
 
-
 1. Register a name (e.g. `muso.eth`) on [sepolia.app.ens.domains](https://sepolia.app.ens.domains) with Sepolia ETH.
 2. Set `ENS_ENABLED=true`, `ENS_PARENT_NAME` and `ENS_SIGNER_PRIVATE_KEY` in `.env`. Make the API reachable over https (`PUBLIC_API_URL`, e.g. a tunnel), then read the `signer` and `gatewayUrl` from `GET /v1/ens/status`.
 3. Deploy the resolver:
@@ -484,6 +495,16 @@ cd apps/mobile && npx expo run:android      # or: npx eas-cli@latest build --pro
 
 On Android the MWA code loads lazily (`features/solana-wallet/mwa.android.ts`, with `react-native-get-random-values` and `buffer` polyfills); iOS bundles a stub, so the native module is never touched there.
 
+## ElevenLabs — spoken event recaps
+
+Once an event is live or over, anyone can tap **Play recap** on the event page to hear a 30–60 second spoken summary built from MUSO's own data: the lineup, how many clips fans posted, the most-watched clips and their creators (server-verified watch time), the reward pool and its top earners, and total tips. The script is shown as a transcript under the player, and the recap can be shared.
+
+- **Script:** `buildRecapScript` (`apps/backend/src/modules/recaps/recap-script.ts`) is a pure function. It uses display names or usernames (never emails), strips markup from user text, and handles events with no clips, pools or tips.
+- **Voice:** `POST https://api.elevenlabs.io/v1/text-to-speech/{voice_id}?output_format=mp3_44100_128` with `ELEVENLABS_MODEL_ID` (default `eleven_multilingual_v2`). The mp3 goes in the public bucket at `recaps/<eventId>/<uuid>.mp3`.
+- **Caching:** the event stores `recapAudioKey`, `recapScript` and `recapGeneratedAt`. The script is the cache key, so audio is regenerated only when what would be said changes. A public request refreshes an outdated recap at most every 30 minutes. Until then it serves the older recap with `status: "STALE"`.
+- **API:** `GET /v1/events/:id/recap` (public: approved events that are live or completed) and `POST /v1/events/:id/recap` (the event's organizer or an admin: regenerate now; 3 per minute). Both return `{ status, audioUrl, script, generatedAt }`. Without `ELEVENLABS_API_KEY`, both answer `503 NOT_CONFIGURED`. ElevenLabs failures return `502 UPSTREAM_FAILED`.
+- **Tests:** `recap-script.spec.ts`, `elevenlabs.client.spec.ts` (fetch mocked) and `test/recaps.e2e-spec.ts` (ElevenLabs faked).
+
 ## How we used AI
 
 ETHGlobal asks teams to disclose AI usage. This project was built with an AI coding assistant (Claude, via Claude Code) working under the team's direction:
@@ -495,4 +516,3 @@ ETHGlobal asks teams to disclose AI usage. This project was built with an AI cod
 ## License
 
 [MIT](LICENSE)
-

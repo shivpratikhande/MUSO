@@ -9,6 +9,7 @@ import {
   type CommentDto,
   type CreateRewardPoolInput,
   type EventLeaderboards,
+  type EventRecap,
   type HeartbeatInput,
   type RewardPoolDetail,
   type RewardPoolDto,
@@ -260,6 +261,10 @@ export function createApiClient(opts: ApiClientOptions) {
         request<EventDetail>('PUT', `/events/${id}/schedule`, { body }),
       follow: (id: string) => request<EventDetail>('PUT', `/events/${id}/follow`),
       unfollow: (id: string) => request<EventDetail>('DELETE', `/events/${id}/follow`),
+      /** Spoken recap (ElevenLabs). Public; generated on first request once the event is live. */
+      recap: (id: string) => request<EventRecap>('GET', `/events/${id}/recap`),
+      /** Organizer or admin: (re)generate the recap now. */
+      generateRecap: (id: string) => request<EventRecap>('POST', `/events/${id}/recap`),
     },
     feed: (tab: FeedTab, cursor?: string, limit = 10) =>
       request<Paginated<PostDto>>('GET', '/feed', { query: { tab, cursor, limit } }),

@@ -22,6 +22,7 @@ import {
   formatEventWhen,
   formatTime,
 } from '@/features/events/format';
+import { RecapCard } from '@/features/events/RecapCard';
 import { pickCapture } from '@/features/posts/capture';
 import { useDraft } from '@/features/posts/draft-store';
 import { postKeys } from '@/features/posts/keys';
@@ -243,6 +244,10 @@ export default function EventDetailScreen() {
         ) : null}
 
         <AppText>{e.description}</AppText>
+
+        {e.reviewStatus === 'APPROVED' && (e.status === 'LIVE' || e.status === 'COMPLETED') ? (
+          <RecapCard eventId={e.id} eventTitle={e.title} canManage={e.viewer.canEdit} />
+        ) : null}
 
         {e.reviewStatus === 'APPROVED' ? (
           <View style={{ gap: t.space.sm }}>
