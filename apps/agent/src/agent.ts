@@ -4,13 +4,16 @@
  *  1. Discovers MUSO via /.well-known/x402 and reads the paid-content catalogue.
  *  2. Applies its own spending policy (budget, per-item cap, per-creator limit, allowlist, query).
  *  3. Calls the x402-protected endpoint; on `402 Payment Required` the x402 client signs a
- *     Hedera USDC transfer and retries automatically — no human approval.
- *  4. Downloads the content and logs each settled Hedera transaction with a HashScan link.
+ *     USDC transfer on Solana or Hedera (AGENT_NETWORK) and retries automatically, with no
+ *     human approval. On Solana the facilitator pays the fee, so the wallet only needs USDC.
+ *  4. Downloads the content and logs each settled transaction with an explorer link.
  */
 import { config } from 'dotenv';
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { parseHederaKey } from './keys.js';
+import { createKeyPairSignerFromBytes } from '@solana/kit';
+import { ExactSvmScheme } from '@x402/svm/exact/client';
+import { parseHederaKey, parseSolanaSecret } from './keys.js';
 import { x402Client } from '@x402/core/client';
 import { decodePaymentResponseHeader } from '@x402/core/http';
 import { wrapFetchWithPayment } from '@x402/fetch';
@@ -34,7 +37,10 @@ const env = (k: string, fallback?: string) => {
 };
 
 const api = env('MUSO_API_URL', 'http://localhost:4000').replace(/\/+$/, '');
-const network = env('HEDERA_NETWORK', 'hedera:testnet');
+/** Chain the agent pays on: `hedera:testnet` (default) or a Solana CAIP-2 id. */
+const network = env('AGENT_NETWORK', process.env['HEDERA_NETWORK']?.trim() || 'hedera:testnet');
+const onSolana = network.startsWith('solana:');
+const chainName = onSolana ? 'Solana' : 'Hedera';
 const policy: Policy = {
   budgetCents: usdToCents(env('AGENT_BUDGET_USD', '2.00')),
   maxPerItemCents: usdToCents(env('AGENT_MAX_PER_ITEM_USD', '0.75')),
@@ -61,16 +67,51 @@ const dryRun = process.env['AGENT_DRY_RUN'] === 'true';
 async function main() {
   let paidFetch: typeof fetch = fetch;
   if (!dryRun) {
-    const accountId = env('HEDERA_ACCOUNT_ID');
-    const key = parseHederaKey(env('HEDERA_PRIVATE_KEY'));
-    const signer = createClientHederaSigner(accountId, key, { network });
+    let payer: string;
+    let scheme: Parameters<typeof x402Client.fromConfig>[0]['schemes'][number];
+    if (onSolana) {
+      const signer = await createKeyPairSignerFromBytes(
+        parseSolanaSecret(env('SOLANA_PRIVATE_KEY')),
+      );
+      const rpcUrl = process.env['SOLANA_RPC_URL']?.trim();
+      scheme = {
+        network: 'solana:*',
+        client: new ExactSvmScheme(signer, rpcUrl ? { rpcUrl } : undefined),
+      };
+      payer = signer.address;
+    } else {
+      const accountId = env('HEDERA_ACCOUNT_ID');
+      const key = parseHederaKey(env('HEDERA_PRIVATE_KEY'));
+      const signer = createClientHederaSigner(accountId, key, { network });
+      scheme = { network: 'hedera:*', client: new ExactHederaScheme(signer) };
+      payer = accountId;
+    }
+    // Only Circle USDC is payable by default. AGENT_ALLOWED_ASSETS opts in other $1 stablecoins
+    // (e.g. a devnet test mint), still capped at the per-item limit in atomic units.
+    const decimals = Number(env('AGENT_ALLOWED_ASSET_DECIMALS', '6'));
+    const atomicCap = (
+      (BigInt(policy.maxPerItemCents) * 10n ** BigInt(decimals)) /
+      100n
+    ).toString();
+    const allowedAssets = env('AGENT_ALLOWED_ASSETS', '')
+      .split(',')
+      .map((a) => a.trim())
+      .filter(Boolean)
+      .map((asset) => ({
+        network: network as `${string}:${string}`,
+        asset,
+        maxAmountPerPayment: atomicCap,
+      }));
     const client = x402Client.fromConfig({
-      schemes: [{ network: 'hedera:*', client: new ExactHederaScheme(signer) }],
+      schemes: [scheme],
       // Second, protocol-level guard on top of our policy: never sign above the per-item cap.
-      spendControls: { maxAmountPerPayment: `$${(policy.maxPerItemCents / 100).toFixed(2)}` },
+      spendControls: {
+        maxAmountPerPayment: `$${(policy.maxPerItemCents / 100).toFixed(2)}`,
+        ...(allowedAssets.length ? { allowedAssets } : {}),
+      },
     });
     paidFetch = wrapFetchWithPayment(fetch, client);
-    log(`paying from ${accountId} on ${network}`);
+    log(`paying from ${payer} on ${chainName} (${network})`);
   } else {
     log('DRY RUN — will decide but not pay');
   }
@@ -116,13 +157,19 @@ async function main() {
       mediaUrl: string | null;
       downloadUrl: string | null;
       type: string;
-      settlement: { transaction: string; hashscan: string; payer: string | null };
+      settlement: {
+        transaction: string;
+        explorer?: string;
+        hashscan: string;
+        payer: string | null;
+      };
     };
     const header = res.headers.get('PAYMENT-RESPONSE');
     const settlement = header ? decodePaymentResponseHeader(header) : null;
     record(state, item, d.cents);
-    log(`      ✅ settled on Hedera: ${body.settlement.transaction}`);
-    log(`      🔎 ${body.settlement.hashscan}`);
+    const explorer = body.settlement.explorer ?? body.settlement.hashscan;
+    log(`      ✅ settled on ${chainName}: ${body.settlement.transaction}`);
+    log(`      🔎 ${explorer}`);
 
     const url = body.downloadUrl ?? body.mediaUrl;
     if (url) {
@@ -141,7 +188,8 @@ async function main() {
         creator: item.creator.id,
         usd: item.price.usd,
         transaction: body.settlement.transaction,
-        hashscan: body.settlement.hashscan,
+        network,
+        explorer,
         verified: settlement?.success ?? null,
       }) + '\n',
     );

@@ -41,11 +41,11 @@ export class X402Controller {
   wellKnown(@Res() res: Response): void {
     this.x402.assertEnabled();
     const base = this.config.get('PUBLIC_API_URL', { infer: true }).replace(/\/+$/, '');
+    const network = this.config.get('X402_NETWORK', { infer: true });
     res.json({
       service: 'MUSO',
-      description:
-        'Photos and videos captured by fans at live events. Pay per item with x402 on Hedera.',
-      network: this.config.get('X402_NETWORK', { infer: true }),
+      description: `Photos and videos captured by fans at live events. Pay per item with x402 on ${network.startsWith('solana:') ? 'Solana' : 'Hedera'}.`,
+      network,
       asset: 'USDC',
       catalog: `${base}/v1/x402/catalog`,
       endpointTemplate: `${base}/v1/x402/posts/{postId}/content`,

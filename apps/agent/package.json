@@ -12,9 +12,11 @@
   },
   "dependencies": {
     "@hiero-ledger/sdk": "2.90.1",
+    "@solana/kit": "^8.6.0",
     "@x402/core": "~2.30.0",
     "@x402/fetch": "~2.30.0",
     "@x402/hedera": "~2.30.0",
+    "@x402/svm": "~2.30.0",
     "dotenv": "^16.4.7"
   },
   "devDependencies": {

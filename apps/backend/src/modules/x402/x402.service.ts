@@ -8,6 +8,7 @@ import type {
   SettleResponse,
 } from '@x402/core/types';
 import { ExactHederaScheme } from '@x402/hedera/exact/server';
+import { ExactSvmScheme } from '@x402/svm/exact/server';
 import type { Env } from '../../config/env.js';
 import { notFound } from '../../common/errors.js';
 import { PrismaService } from '../../database/prisma.service.js';
@@ -17,6 +18,12 @@ import { visiblePostsWhere } from '../posts/posts.service.js';
 
 export const X402_FACILITATOR = Symbol('X402_FACILITATOR');
 export const X402_PROVIDER = 'hedera-x402';
+export const X402_SOLANA_PROVIDER = 'solana-x402';
+
+export const isSolana = (network: string) => network.startsWith('solana:');
+/** Payments-ledger provider for a network (Hedera keeps its original id). */
+export const providerFor = (network: string) =>
+  isSolana(network) ? X402_SOLANA_PROVIDER : X402_PROVIDER;
 
 export interface CatalogItem {
   id: string;
@@ -48,6 +55,9 @@ export type ContentResult =
           transaction: string;
           network: string;
           payer: string | null;
+          /** Block-explorer link (HashScan on Hedera, Solana Explorer on Solana). */
+          explorer: string;
+          /** @deprecated Same as `explorer`; kept for existing Hedera clients. */
           hashscan: string;
         };
         alreadyRecorded: boolean;
@@ -65,6 +75,25 @@ export function hashscanUrl(network: string, txId: string): string {
   return `https://hashscan.io/${net}/transaction/${id}`;
 }
 
+/** Solana Explorer link for a transaction signature on a Solana CAIP-2 network. */
+export function solanaExplorerUrl(network: string, signature: string): string {
+  const cluster = network === 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp' ? '' : '?cluster=devnet';
+  return `https://explorer.solana.com/tx/${signature}${cluster}`;
+}
+
+export function explorerUrl(network: string, tx: string): string {
+  return isSolana(network) ? solanaExplorerUrl(network, tx) : hashscanUrl(network, tx);
+}
+
+/** Decimal USD string ("0.59") → integer token units at `decimals` (1 token = $1), exact. */
+export function usdToTokenUnits(usd: number | string, decimals: number): string {
+  const [whole = '0', frac = ''] = String(usd).replace(/^\$/, '').split('.');
+  const units =
+    BigInt(whole) * 10n ** BigInt(decimals) +
+    BigInt((frac + '0'.repeat(decimals)).slice(0, decimals) || '0');
+  return units.toString();
+}
+
 /** INR minor units → "$X.YZ" (rounded up to the cent, min $0.01) at the configured demo rate. */
 export function inrToUsdMoney(inrMinor: number, inrPerUsd: number): string {
   const cents = Math.max(1, Math.ceil(inrMinor / inrPerUsd));
@@ -73,8 +102,9 @@ export function inrToUsdMoney(inrMinor: number, inrPerUsd: number): string {
 
 /**
  * x402 resource server for paid posts. Agents (or any HTTP client) get `402 Payment Required`
- * with Hedera payment requirements, pay in USDC through the facilitator, and receive the
- * content. The settled Hedera transaction is recorded through the normal payments pipeline,
+ * with payment requirements for the configured network (Hedera or Solana), pay in USDC through
+ * the facilitator, and receive the content. On Solana the facilitator pays the network fee, so
+ * an agent only needs USDC. The settled transaction is recorded through the normal payments pipeline,
  * so creators see the sale in Earnings and the ledger stays balanced.
  */
 @Injectable()
@@ -90,8 +120,20 @@ export class X402Service {
     private readonly payments: PaymentsService,
     private readonly config: ConfigService<Env, true>,
   ) {
-    // Default assets include Circle's testnet/mainnet USDC on Hedera.
-    this.server = new x402ResourceServer(facilitator).register('hedera:*', new ExactHederaScheme());
+    // Default assets are Circle USDC on each network. On Solana a deployment can point at another
+    // SPL mint (X402_SOLANA_ASSET), e.g. a devnet test stablecoin.
+    const svm = new ExactSvmScheme();
+    const mint = config.get('X402_SOLANA_ASSET', { infer: true });
+    if (mint) {
+      const decimals = config.get('X402_SOLANA_ASSET_DECIMALS', { infer: true });
+      svm.registerMoneyParser(async (usd) => ({
+        asset: mint,
+        amount: usdToTokenUnits(usd, decimals),
+      }));
+    }
+    this.server = new x402ResourceServer(facilitator)
+      .register('hedera:*', new ExactHederaScheme())
+      .register('solana:*', svm);
   }
 
   private get network() {
@@ -219,14 +261,14 @@ export class X402Service {
       };
     }
 
-    // Settled on Hedera: record it through the normal pipeline (idempotent on the tx id).
+    // Settled on-chain: record it through the normal pipeline (idempotent on the tx id).
     const payerId = await this.agentUserFor(settled.payer ?? 'unknown');
     const recorded = await this.payments.recordSettledUnlock({
       payerId,
       postId: post.id,
       amountMinor: post.priceMinor!,
       currency: post.currency,
-      provider: X402_PROVIDER,
+      provider: providerFor(settled.network),
       providerRef: settled.transaction,
     });
     this.logger.log(`x402 sale ${post.id} tx=${settled.transaction} payer=${settled.payer}`);
@@ -247,7 +289,8 @@ export class X402Service {
           transaction: settled.transaction,
           network: settled.network,
           payer: settled.payer ?? null,
-          hashscan: hashscanUrl(settled.network, settled.transaction),
+          explorer: explorerUrl(settled.network, settled.transaction),
+          hashscan: explorerUrl(settled.network, settled.transaction),
         },
         alreadyRecorded: recorded.alreadyRecorded,
       },
@@ -255,11 +298,12 @@ export class X402Service {
   }
 
   /**
-   * Agents aren't MUSO accounts. Each paying Hedera account gets a passwordless "agent" user
+   * Agents aren't MUSO accounts. Each paying Hedera account or Solana wallet gets a passwordless "agent" user
    * (cannot sign in) so purchases, entitlements and earnings attribute cleanly.
    */
-  private async agentUserFor(hederaAccount: string): Promise<string> {
-    const safe = hederaAccount.replace(/[^0-9a-z.]/gi, '').slice(0, 40) || 'unknown';
+  private async agentUserFor(payer: string): Promise<string> {
+    // Solana addresses are 32–44 base58 chars; keep them whole so two wallets never share a user.
+    const safe = payer.replace(/[^0-9a-z.]/gi, '').slice(0, 44) || 'unknown';
     const email = `agent-${safe}@agents.muso.invalid`;
     const user = await this.prisma.user.upsert({
       where: { email },

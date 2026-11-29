@@ -1,5 +1,13 @@
 import { z } from 'zod';
 
+/** CAIP-2 networks MUSO can take x402 payments on. */
+export const X402_NETWORKS = [
+  'hedera:testnet',
+  'hedera:mainnet',
+  'solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1', // devnet
+  'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp', // mainnet
+] as const;
+
 /**
  * All backend configuration is validated at boot. The process refuses to start
  * with missing or malformed values instead of failing later at request time.
@@ -86,18 +94,31 @@ export const EnvSchema = z.object({
     .min(0)
     .max(60 * 24 * 60)
     .default(7 * 24 * 60),
-  /** x402: lets AI agents buy paid content per request, settled on Hedera (USDC). */
+  /** x402: lets AI agents buy paid content per request, settled in USDC on Hedera or Solana. */
   X402_ENABLED: z
     .enum(['true', 'false'])
     .default('false')
     .transform((v) => v === 'true'),
-  X402_NETWORK: z.enum(['hedera:testnet', 'hedera:mainnet']).default('hedera:testnet'),
+  /** CAIP-2 network. Solana: devnet `solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1`, mainnet `solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp`. */
+  X402_NETWORK: z.enum(X402_NETWORKS).default('hedera:testnet'),
   X402_FACILITATOR_URL: z.url().default('https://x402.org/facilitator'),
-  /** Hedera account that receives agent payments (MUSO treasury; creators are credited via the ledger). */
+  /**
+   * Treasury that receives agent payments (creators are credited via the ledger):
+   * a Hedera account id (0.0.12345) on Hedera, or a base58 wallet address on Solana.
+   */
   X402_PAY_TO: z
     .string()
-    .regex(/^0\.0\.\d+$/, 'Hedera account id like 0.0.12345')
+    .regex(
+      /^(0\.0\.\d+|[1-9A-HJ-NP-Za-km-z]{32,44})$/,
+      'Hedera account id (0.0.12345) or Solana address',
+    )
     .optional(),
+  /** Solana only: SPL mint agents pay in. Defaults to Circle USDC for the network. */
+  X402_SOLANA_ASSET: z
+    .string()
+    .regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/, 'Solana mint address')
+    .optional(),
+  X402_SOLANA_ASSET_DECIMALS: z.coerce.number().int().min(0).max(12).default(6),
   /** Fixed demo FX rate for quoting INR prices in USDC. */
   X402_INR_PER_USD: z.coerce.number().positive().default(84),
   /** Arc: sponsor-funded USDC reward campaigns (RewardCampaigns contract, built in Arc Studio). */
@@ -224,6 +245,14 @@ function checkEnv(env: Env): string[] {
   const problems: string[] = [];
   if (env.X402_ENABLED && !env.X402_PAY_TO) {
     problems.push('  - X402_PAY_TO: required when X402_ENABLED=true');
+  }
+  if (
+    env.X402_PAY_TO &&
+    env.X402_NETWORK.startsWith('hedera:') !== env.X402_PAY_TO.startsWith('0.0.')
+  ) {
+    problems.push(
+      '  - X402_PAY_TO: must be a Hedera account on Hedera networks and a Solana address on Solana',
+    );
   }
   if (env.ARC_ENABLED && (!env.ARC_REWARD_CAMPAIGNS_ADDRESS || !env.ARC_ALLOCATOR_PRIVATE_KEY)) {
     problems.push(
